@@ -6,5 +6,5 @@ routers = DefaultRouter()
 routers.register(r"tasks", TaskViewSet, basename="task")
 
 urlpatterns = [
-    path("api/", include(routers.ulrs))
+    path("api/", include(routers.urls))
 ]

@@ -14,7 +14,7 @@ class TaskViewSet(ModelViewSet):
     querysert = Task.objects.all()
     serializer_class = TaskSerializer
     pagination_class = TaskPagination
-    filterset_fields = ['completed', 'user_id']
+    filterset_fields = ['completed']
     search_fields = ['title', 'description']
     ordering_fields = ["updated_at"]
 
@@ -49,25 +49,25 @@ class TaskViewSet(ModelViewSet):
         return Response(serializer.data, status=status.HTTP_200_OK)
 
 
-    # retrive data by user_id
-    @action(detail=False, methods=['get'])
-    def get_task_list_by_user(self, request):
-        user_id = request.query_params.get('user_id')
+    # # retrive data by user_id -- comment out when we have user model and user id in db
+    # @action(detail=False, methods=['get'])
+    # def get_task_list_by_user(self, request):
+    #     user_id = request.query_params.get('user_id')
 
-        if not user_id:
-            return Response(
-                {
-                "error": "user id required"
-                },
-                status=status.HTTP_400_BAD_REQUEST
-            )
+    #     if not user_id:
+    #         return Response(
+    #             {
+    #             "error": "user id required"
+    #             },
+    #             status=status.HTTP_400_BAD_REQUEST
+    #         )
 
-        task = Task.objects.filter(user_id = user_id)
-        page = self.paginate_queryset(task)
+    #     task = Task.objects.filter(user_id = user_id)
+    #     page = self.paginate_queryset(task)
 
-        if page is not None:
-            serializer = self.get_serializer(page, many=True)
-            return self.get_paginated_response(serializer.data)
+    #     if page is not None:
+    #         serializer = self.get_serializer(page, many=True)
+    #         return self.get_paginated_response(serializer.data)
 
-        serializer = self.get_serializer(task)
-        return Response(serializer.data, status=status.HTTP_200_OK)
+    #     serializer = self.get_serializer(task)
+    #     return Response(serializer.data, status=status.HTTP_200_OK)

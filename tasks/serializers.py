@@ -9,7 +9,7 @@ class TaskSerializer(serializers.ModelSerializer):
 
     class Meta:  # we define the sub-class(meta for db optimization such indexing, ordering, constraints)
         model = Task
-        fields = ["id", "title", "description", "completed_at", "user_id"]
+        fields = ["id", "title", "description", "completed", "user_id"]
         read_only_fields = ["created_at", "updated_at"]
 
 
