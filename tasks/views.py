@@ -1,77 +1,73 @@
-from rest_framework.decorators import api_view
-from rest_framework.response import Response
 from rest_framework import status
-import json
-from pathlib import Path
+from rest_framework.decorators import action
+from rest_framework.response import Response
 
-# define the file path (resolve with parent)
-
-FILE_PATH = Path(__file__).resolve().parent.parent / "files/task.json"
-
-
-@api_view(["POST", "GET"])
-def my_api(request):
-    """
-    This is a test API
-    """
-    print("Hello World")
-    return Response("Hello, from Django")
-
-# define read and write function
-def read_file(file_path: Path):
-    if not file_path.exists():
-        return []
-
-    with open(file_path, "r", encoding="utf-8") as file:
-        content = file.read().strip()
-
-    if not content:
-        return []
-
-    data = json.loads(content)
-    return data if isinstance(data, list) else [data]
+from rest_framework.viewsets import ModelViewSet
+from .models import Task
+from .pagination import TaskPagination
+from .serializers import TaskSerializer
 
 
-def write_file(file_path: Path, task:list[dict]):
-    with open(file_path, "w", encoding="utf-8") as file:
-        json.dump(task, file, indent=2)
+class TaskViewSet(ModelViewSet):
+    # lets define the serializer and pagination class
+    # then define the queryset on which the db operates
+    querysert = Task.objects.all()
+    serializer_class = TaskSerializer
+    pagination_class = TaskPagination
+    filterset_fields = ['completed', 'user_id']
+    search_fields = ['title', 'description']
+    ordering_fields = ["updated_at"]
+
+    def get_queryset(self):
+        return self.querysert
 
 
-## define api-endpoints
-@api_view(["GET"])
-def get_task(request):
-    tasks = read_file(FILE_PATH)
-    return Response(tasks)
+    # lets get the task list by status (for which we have to define the action method)
+    @action(detail=False, methods=['get'])
+    def get_task_list_by_status(self, request):
+        task_status = request.query_params.get('status')
+        if not task_status:
+            return Response(
+                {'error': 'status is required'},
+                status=status.HTTP_400_BAD_REQUEST
+            )
+
+        if task_status not in ['pending', 'completed']:
+            return Response(
+                {'error': 'status must be either pending or completed'},
+                status=status.HTTP_400_BAD_REQUEST
+            )
+
+        task = Task.objects.filter(completed = task_status == 'completed')
+        page = self.paginate_queryset(task)
+
+        if page is not None:
+            serializer = self.get_serializer(page, many=True)
+            return self.get_paginated_response(serializer.data)
+
+        serializer = self.get_serializer(task, many=True)
+        return Response(serializer.data, status=status.HTTP_200_OK)
 
 
-@api_view(["POST"])
-def add_tasks(request):
-    payload = request.data
+    # retrive data by user_id
+    @action(detail=False, methods=['get'])
+    def get_task_list_by_user(self, request):
+        user_id = request.query_params.get('user_id')
 
-    if not isinstance(payload, dict):
-        return Response(
-            {"error": "Expected a JSON object in request boady"},
-            status=status.HTTP_400_BAD_REQUEST,
-        )
+        if not user_id:
+            return Response(
+                {
+                "error": "user id required"
+                },
+                status=status.HTTP_400_BAD_REQUEST
+            )
 
-    tasks = read_file(FILE_PATH)
-    next_id = max((item.get("id", 0) for item in tasks), default=0) + 1
+        task = Task.objects.filter(user_id = user_id)
+        page = self.paginate_queryset(task)
 
-    new_task = {
-        "id" : payload.get("id", next_id),
-        "title" : payload.get("title", ""),
-        "description": payload.get("description", ""),
-        "completed" : bool(payload.get("completed", False)),
-        "createdAt": payload.get("createdAt", "2026-01-01"),
-        "updatedAt": payload.get("updatedAt", "2026-01-01")
-    }
+        if page is not None:
+            serializer = self.get_serializer(page, many=True)
+            return self.get_paginated_response(serializer.data)
 
-    tasks.append(new_task)
-    write_file(FILE_PATH, tasks)
-
-    return Response(
-        {"message": "file data added successfully!",
-         "task": new_task
-        },
-        status=status.HTTP_201_CREATED
-    )
+        serializer = self.get_serializer(task)
+        return Response(serializer.data, status=status.HTTP_200_OK)

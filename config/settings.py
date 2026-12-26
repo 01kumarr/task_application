@@ -77,8 +77,12 @@ WSGI_APPLICATION = 'config.wsgi.application'
 
 DATABASES = {
     'default': {
-        'ENGINE': 'django.db.backends.sqlite3',
-        'NAME': BASE_DIR / 'db.sqlite3',
+        'ENGINE': "django.db.backends.postgresql",
+        "NAME" : "c24_task",
+        "USER" : "c24_task_user",
+        "PASSWORD" : "c24_task_password",
+        "HOST" : "localhost",
+        "PORT" : 5433
     }
 }
 
